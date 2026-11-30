@@ -5,15 +5,13 @@
 <img src="docs/images/hardware_setup.jpeg" alt="Hardware Setup" width="500">
 
 This plant-watering-system is designed to automate the watering of a plant. It uses a Raspberry Pi 5 as the controlling unit.
-A 12 V DC Perestaltic Pump is used to transport the water through a tube to the plant. The system uses a humidity sensor to observe when watering is required.
+A 12 V DC peristaltic pump is used to transport the water through a tube to the plant. The system uses a soil moisture sensor to observe when watering is required.
 
-The raspberry pi controls the 12 V pump via a GPIO pin that drives a MOSFET. For the sensor data the Pi is in contact with a ADC-Converter (MCP3008) 
-that converts the analog sensor data into a digital one. The communication between the Converter and the Pi happens via SPI.
-The code is written in python. The Logic is implemented via a state maschine that represents the current status like measuring or pumping.
+The Raspberry Pi controls the 12 V pump via a GPIO pin that drives a MOSFET. For the sensor data the Pi is in contact with an ADC (MCP3008) 
+that converts the analog sensor data into a digital one. The communication between the converter and the Pi happens via SPI.
+The code is written in Python. The logic is implemented via a state machine that represents the current status like measuring or pumping.
 
 ## 2. Hardware Components
-
-## Hardware Components
 
 | Component | Description |
 |---|---|
@@ -56,10 +54,12 @@ The following UML diagram shows the states and their transitions:
 
 ![Watering State Machine](docs/images/plant_watering_state_maschine.drawio.svg)
 
+The diagram shows the normal watering flow. The `ERROR` state is described in section 8.
+
 
 ## 5. Watering Logic & Calibration
 
-The system starts watering when the soil moisture sensor exceeds the upper threshold. After the first pump cycle, the system waits 90 minutes before measuring again. If the soil is still too dry, a second pump cycle is started.
+The system starts watering when the sensor value exceeds the upper threshold (higher ADC values mean drier soil). After the first pump cycle, the system waits 90 minutes and measures again. If the value is still above the lower threshold, a second pump cycle is started.
 
 A maximum of two pump cycles is allowed before a 24-hour cooldown period.
 
@@ -166,11 +166,11 @@ After three consecutive measurement errors, the program enters the `ERROR` state
 
 The pump is limited to two cycles and is switched off when the program exits normally or through a handled interruption.
 
-The pump counter and timestamps are stored in a JSON file to preserve the watering state after program restarts. The current file-writing method is not fully protected against sudden power loss.
+The pump counter and timestamps are stored in a JSON file to preserve the watering state after program restarts. The state is first written to a temporary file and then replaced, so a power loss while saving does not corrupt it.
 
 ## 9. Testing
 
-The hardware components were tested individually, including SPI communication, soil moisture measurement and pump control.
+The hardware components were tested individually, including SPI communication, soil moisture measurement and pump control. The test scripts and notes are in `tests/`.
 
 The state machine was tested using simulated sensor values and shorter time intervals.
 
@@ -191,10 +191,14 @@ plant-watering/
 │   └── .gitkeep
 ├── docs/
 │   └── images/
+├── tests/
+├── pyproject.toml
 └── README.md
 ```
 
 - `src/`: Python source code
 - `data/`: Controller data
 - `docs/images/`: Hardware photos and diagrams
+- `tests/`: hardware test scripts and test notes
+- `pyproject.toml`: package configuration and dependencies
 - `README.md`: Project documentation
